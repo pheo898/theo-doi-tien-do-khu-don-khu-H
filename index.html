@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>Horizon PDF Vector — Đa Lớp &amp; S Pen</title>
+<link rel="stylesheet" href="./styles.css?v=2.0.2">
+</head>
+<body>
+
+<div id="appShell">
+  <!-- ===== Top Bar ===== -->
+  <header id="topBar" role="toolbar" aria-label="Thanh điều khiển chính">
+    <label for="pdfFileInput" class="file-label" id="btnLoadPdfLabel">📄 <span id="btnPdfText">Nạp PDF</span></label>
+    <input type="file" id="pdfFileInput" class="sr-file-input" accept="application/pdf,.pdf">
+    <span class="pdf-name-chip" id="pdfNameChip" title="Chưa nạp PDF">Lưới CAD mẫu</span>
+
+    <div class="top-divider"></div>
+
+    <button id="btnTabDraw" class="btn-primary" type="button">✏️ Vẽ</button>
+    <button id="btnTabSplit" type="button">📑 Tách</button>
+
+    <div class="top-divider"></div>
+
+    <button id="btnUndo" class="btn-icon" type="button" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
+    <button id="btnRedo" class="btn-icon" type="button" title="Làm lại (Ctrl+Y)" disabled>↷</button>
+    <button id="btnDeleteMenu" class="btn-icon" type="button" title="Xóa / Vẽ lại">🗑️</button>
+
+    <div class="top-divider"></div>
+
+    <button id="btnSave" type="button" title="Lưu & Mở lại dự án">
+      <span class="status-dot dot-saved" id="saveDot"></span> 💾 Lưu
+    </button>
+    <button id="btnNotes" type="button" title="Ghi chú theo màu">📋 Ghi chú</button>
+    <button id="btnSpen" type="button" title="Cài đặt bút S Pen">
+      <span class="status-dot dot-auto" id="spenDot"></span>
+      <span id="spenBtnLabel">✒️ Tự động</span>
+    </button>
+    <button id="btnSearchToggle" class="btn-icon" type="button" title="Tìm chữ trong PDF">🔍</button>
+    <button id="btnZoomH2" type="button" title="Zoom Khối H2">H2</button>
+  </header>
+
+  <!-- ===== Main Workspace ===== -->
+  <main id="workspace">
+    <div id="stage">
+      <div id="baseLayerWrap">
+        <canvas id="pdfBaseCanvas"></canvas>
+        <canvas id="pdfHiResCanvas"></canvas>
+      </div>
+      <svg id="overlaySvg" class="blend-multiply" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="uiSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- Non-blocking prompt banner when no PDF loaded -->
+    <div id="emptyBanner" role="status">
+      <span>Chưa nạp file PDF vector gốc.</span>
+      <label for="pdfFileInput" class="file-label" style="height:28px;font-size:11px;padding:0 8px;">📄 Chọn PDF</label>
+      <button id="btnDismissBanner" class="btn-ghost" type="button" style="padding:2px 6px;">✕</button>
+    </div>
+
+    <!-- PDF Text Search Bar -->
+    <div id="searchBar">
+      <input type="text" id="searchInput" placeholder="Tìm SW-1, PC2A...">
+      <button id="btnSearchGo" class="btn-primary" type="button">Tìm</button>
+      <button id="btnSearchNext" type="button" title="Kết quả tiếp">›</button>
+      <span id="searchCount" style="font-size:11px;color:#94a3b8;padding:0 3px;">0</span>
+      <button id="btnSearchClose" class="btn-ghost" type="button" style="padding:2px 5px;">✕</button>
+    </div>
+
+    <!-- 3x Magnifier Loupe -->
+    <div id="loupeWrap">
+      <canvas id="loupeCanvas" width="108" height="108"></canvas>
+      <span id="loupeBadge">3×</span>
+    </div>
+
+    <!-- Center Crosshair -->
+    <svg id="crosshairOverlay" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="10" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+      <circle cx="22" cy="22" r="2" fill="#ef4444"/>
+      <line x1="2" y1="22" x2="15" y2="22" stroke="#0284c7" stroke-width="1.4"/>
+      <line x1="29" y1="22" x2="42" y2="22" stroke="#0284c7" stroke-width="1.4"/>
+      <line x1="22" y1="2" x2="22" y2="15" stroke="#0284c7" stroke-width="1.4"/>
+      <line x1="22" y1="29" x2="22" y2="42" stroke="#0284c7" stroke-width="1.4"/>
+    </svg>
+
+    <!-- HUD Top Right -->
+    <div id="hudTopRight">
+      <div class="hud-pill-row">
+        <button id="btnLabelMode" class="hud-btn" type="button" title="Chế độ nhãn vùng">🏷️ Nhãn: Tắt</button>
+        <button id="btnLegendToggle" class="hud-btn" type="button" title="Bật/tắt bảng chú thích màu">📌</button>
+        <button id="btnDarkToggle" class="hud-btn" type="button" title="Nền AutoCAD Dark / Giấy sáng">🌙</button>
+      </div>
+      <div id="zoomBar">
+        <button id="btnZoomOut" type="button" title="Thu nhỏ">−</button>
+        <span id="zoomReadout">100%</span>
+        <button id="btnZoomIn" type="button" title="Phóng to">+</button>
+        <button id="btnZoomFit" type="button" title="Vừa màn hình">Fit</button>
+      </div>
+    </div>
+
+    <!-- Floating Color Legend -->
+    <aside id="legendFloat" aria-label="Bảng chú thích theo màu">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:12px;">📌 Chú thích màu</strong>
+        <button id="btnLegendClose" class="btn-ghost" type="button" style="padding:1px 5px;">✕</button>
+      </div>
+      <div id="legendContent"></div>
+    </aside>
+
+    <!-- Crosshair / Aim Precision Action Bar -->
+    <div id="aimActionBar" class="float-action-bar">
+      <button id="btnAimCommit" class="btn-primary" type="button">➕ Chốt điểm</button>
+      <button id="btnNudgeL" type="button" title="Dịch trái 1px">←</button>
+      <button id="btnNudgeU" type="button" title="Dịch lên 1px">↑</button>
+      <button id="btnNudgeD" type="button" title="Dịch xuống 1px">↓</button>
+      <button id="btnNudgeR" type="button" title="Dịch phải 1px">→</button>
+      <button id="btnToggleOrtho" type="button">📐 90°</button>
+      <button id="btnToggleSnap" class="btn-primary" type="button">🧲 Snap</button>
+    </div>
+
+    <!-- Active Polygon / Measure Action Bar -->
+    <div id="polyActionBar" class="float-action-bar">
+      <span id="polyInfoText" style="font-size:11px;color:#38bdf8;font-weight:600;padding:0 4px;">0 điểm</span>
+      <button id="btnPolyFinish" class="btn-success" type="button">✓ Khép &amp; Tô</button>
+      <button id="btnPolyBack" type="button">↶ Lùi</button>
+      <button id="btnPolyOrtho" type="button">📐 90°</button>
+      <button id="btnPolyCancel" class="btn-danger" type="button">✕ Hủy</button>
+    </div>
+
+    <!-- Selected Region Action Bar (bottom, never covers selected box) -->
+    <div id="selectionBar" class="float-action-bar">
+      <div class="sel-meta">
+        <strong id="selName">Vùng 1</strong>
+        <span id="selMetrics">0 m² · 0 m</span>
+      </div>
+      <select id="selLayerQuick" aria-label="Đổi lớp màu" style="padding:4px 6px;font-size:11px;"></select>
+      <select id="selPatternQuick" aria-label="Đổi kiểu tô" style="padding:4px 6px;font-size:11px;">
+        <option value="solid">Tô phẳng</option>
+        <option value="hatch45">Chéo 45°</option>
+        <option value="hatch135">Chéo 135°</option>
+        <option value="cross">Caro</option>
+        <option value="dots">Chấm bi</option>
+        <option value="none">Chỉ viền</option>
+      </select>
+      <button id="btnSelRename" type="button">Đổi tên</button>
+      <button id="btnSelDup" type="button">Nhân bản</button>
+      <button id="btnSelDel" class="btn-danger" type="button">Xóa</button>
+      <button id="btnSelClose" class="btn-ghost" type="button">✕</button>
+    </div>
+
+    <!-- Bottom Scale Readout -->
+    <div id="scaleStrip" title="Bấm để hiệu chuẩn tỉ lệ mm">
+      <span id="scaleLabel">Tỉ lệ: 1pt = 94.63 mm (Mặc định Horizon)</span>
+      <span id="coordLabel">X: 0.0 m · Y: 0.0 m</span>
+    </div>
+
+    <!-- ===== Separated Layers Tab ===== -->
+    <section id="viewSplit" aria-label="Tách từng bản màu riêng biệt">
+      <div class="split-controls">
+        <label style="display:flex;align-items:center;gap:6px;">
+          Độ đậm nền PDF:
+          <input type="range" id="splitPdfOpacity" min="0" max="100" value="35" style="width:90px;padding:0;">
+          <span id="splitPdfOpacityVal">35%</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:5px;">
+          Vùng xuất:
+          <select id="splitCropMode" style="padding:4px 6px;font-size:12px;">
+            <option value="full">Toàn mặt bằng</option>
+            <option value="h2">Cận cảnh Khối H2</option>
+          </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="splitIncludeLegend" checked> Chèn ghi chú vào PNG
+        </label>
+        <button id="btnSplitExportAll" class="btn-primary" type="button">⬇️ Tải tất cả PNG</button>
+        <button id="btnSplitPrint" type="button">🖨️ In</button>
+      </div>
+      <div class="split-grid" id="splitGrid"></div>
+    </section>
+  </main>
+
+  <!-- ===== 2-Tier Bottom Toolbar ===== -->
+  <footer id="bottomDock">
+    <div id="colorRow" role="tablist" aria-label="Chọn lớp màu"></div>
+    <div id="toolRow" role="toolbar" aria-label="Công cụ vẽ">
+      <button class="tool-btn is-active" data-tool="pan" type="button"><span class="t-ico">✋</span><span>Kéo</span></button>
+      <button class="tool-btn" data-tool="polygon" type="button"><span class="t-ico">⬠</span><span>Đa giác</span></button>
+      <button class="tool-btn" data-tool="rect" type="button"><span class="t-ico">▭</span><span>Chữ nhật</span></button>
+      <button class="tool-btn" data-tool="lasso" type="button"><span class="t-ico">✏️</span><span>Khoanh</span></button>
+      <button class="tool-btn" data-tool="ink" type="button"><span class="t-ico">✍️</span><span>Viết tay</span></button>
+      <button class="tool-btn" data-tool="bucket" type="button"><span class="t-ico">🪣</span><span>Tô màu</span></button>
+      <button class="tool-btn" data-tool="edit" type="button"><span class="t-ico">⊹</span><span>Sửa đỉnh</span></button>
+      <button class="tool-btn" data-tool="text" type="button"><span class="t-ico">📝</span><span>Ghim chữ</span></button>
+      <button class="tool-btn" data-tool="measure" type="button"><span class="t-ico">📏</span><span>Đo mm</span></button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== Modals (All default display:none) ===== -->
+
+<!-- Layers & Patterns Modal -->
+<div id="modalLayers" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalLayersTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalLayersTitle">🎛️ Quản lý Lớp &amp; Kiểu tô</h3>
+      <button class="modal-close" data-close="modalLayers" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Kiểu tô mặc định khi vẽ / dùng Thùng sơn</label>
+        <div class="pattern-grid" id="defaultPatternGrid">
+          <button type="button" data-pat="solid" class="preset-btn is-active">■ Tô phẳng</button>
+          <button type="button" data-pat="hatch45" class="preset-btn">╱ Chéo 45°</button>
+          <button type="button" data-pat="hatch135" class="preset-btn">╲ Chéo 135°</button>
+          <button type="button" data-pat="cross" class="preset-btn">╳ Caro</button>
+          <button type="button" data-pat="dots" class="preset-btn">⋮ Chấm bi</button>
+          <button type="button" data-pat="none" class="preset-btn">▢ Chỉ viền</button>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="toggle-row" style="padding:6px 8px;">
+          <div class="t-text"><strong>Tự tô khi vẽ</strong><small>Tắt nếu chỉ vẽ khung</small></div>
+          <input type="checkbox" id="chkAutoFill" checked>
+        </div>
+        <div class="form-row">
+          <label>Chế độ hòa trộn</label>
+          <select id="selBlendMode">
+            <option value="multiply">Multiply (Xuyên nét CAD)</option>
+            <option value="screen">Screen (Nền AutoCAD Dark)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Danh sách lớp màu</span>
+          <button id="btnAddLayerInModal" class="btn-primary" type="button" style="padding:4px 8px;font-size:11px;">+ Thêm lớp</button>
+        </label>
+        <div id="layerMgrList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-primary" data-close="modalLayers">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Color Notes Modal -->
+<div id="modalNotes" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalNotesTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalNotesTitle">📋 Ghi chú theo màu</h3>
+      <button class="modal-close" data-close="modalNotes" type="button">✕</button>
+    </div>
+    <div class="modal-body" id="notesListBody"></div>
+    <div class="modal-foot">
+      <button type="button" id="btnCopyZalo">📋 Copy tổng hợp Zalo</button>
+      <button type="button" class="btn-primary" data-close="modalNotes">Lưu &amp; Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save / Resume 3-Tier Modal -->
+<div id="modalSave" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalSaveTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalSaveTitle">💾 Lưu &amp; Mở lại dự án (3 tầng) <small style="color:#38bdf8;font-weight:500;font-size:11px;">v2.0.2</small></h3>
+      <button class="modal-close" data-close="modalSave" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="toggle-row">
+        <div class="t-text">
+          <strong>Tầng 1 — Tự động lưu (localStorage + IndexedDB)</strong>
+          <small id="autoSaveInfo">Chưa có thay đổi</small>
+        </div>
+        <button id="btnForceSave" class="btn-success" type="button">Lưu ngay</button>
+      </div>
+
+      <div class="form-row">
+        <label>Tầng 2 — Mốc lưu nhanh (Checkpoints)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="ckptNameInput" placeholder="VD: Xong khu A.Tuyến" style="flex:1;">
+          <button id="btnCreateCkpt" class="btn-primary" type="button">+ Lưu mốc</button>
+        </div>
+        <div id="ckptList" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Tầng 3 — File .horizon.json &amp; Mã dự phòng (HZN1:...)</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnExportJson" class="btn-primary" type="button">⬇️ Xuất .horizon.json</button>
+          <label for="importJsonInput" class="file-label" style="background:#334155;border-color:#64748b;height:30px;font-size:12px;">📂 Nhập JSON</label>
+          <input type="file" id="importJsonInput" class="sr-file-input" accept=".json,application/json">
+          <button id="btnGenCode" type="button">📋 Tạo &amp; Copy mã HZN1</button>
+        </div>
+        <textarea id="backupCodeBox" rows="3" placeholder="Dán mã dự phòng HZN1:... vào đây để khôi phục..." style="margin-top:6px;font-size:11px;font-family:monospace;"></textarea>
+        <button id="btnRestoreCode" type="button" style="align-self:flex-start;">↩️ Khôi phục từ mã HZN1</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-primary" data-close="modalSave">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- S Pen Settings Modal -->
+<div id="modalSpen" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalSpenTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalSpenTitle">✒️ Bút S Pen (Galaxy Note 10+) &amp; Đa thiết bị</h3>
+      <button class="modal-close" data-close="modalSpen" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="preset-grid">
+        <button type="button" class="preset-btn is-active" data-spen-preset="auto">
+          <span style="font-size:16px;">⚡</span><strong>Tự động</strong><small style="color:#94a3b8;">Mọi máy</small>
+        </button>
+        <button type="button" class="preset-btn" data-spen-preset="spen">
+          <span style="font-size:16px;">✒️</span><strong>Samsung S Pen</strong><small style="color:#94a3b8;">Note 10+</small>
+        </button>
+        <button type="button" class="preset-btn" data-spen-preset="touch_pc">
+          <span style="font-size:16px;">📱</span><strong>Máy khác</strong><small style="color:#94a3b8;">Tay / PC</small>
+        </button>
+      </div>
+
+      <div class="toggle-row">
+        <div class="t-text"><strong>🛡️ Chỉ vẽ bằng bút (Chống tì tay)</strong><small>Ngón tay kéo/zoom, chỉ đầu bút vẽ</small></div>
+        <input type="checkbox" id="chkOnlyPen">
+      </div>
+      <div class="toggle-row">
+        <div class="t-text"><strong>✨ Rê bút xem trước (Air View + Snap)</strong><small>Hiện con trỏ &amp; bắt điểm trước khi chạm</small></div>
+        <input type="checkbox" id="chkAirView" checked>
+      </div>
+      <div class="toggle-row">
+        <div class="t-text"><strong>🌊 Nét mượt &amp; Lực nhấn 4096 mức</strong><small>Áp dụng cho Viết tay &amp; Khoanh</small></div>
+        <input type="checkbox" id="chkPressureSmooth" checked>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label>🔘 Nút bấm bên thân bút</label>
+          <select id="selBarrelAction">
+            <option value="ortho90">Giữ để khóa góc 90°</option>
+            <option value="erase">Tẩy / Xóa vùng chạm</option>
+            <option value="undo">Hoàn tác 1 bước</option>
+            <option value="none">Tắt nút thân bút</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>🎯 Tâm ngắm &amp; Kính lúp 3×</label>
+          <select id="selAimMode">
+            <option value="auto">Tự động (chỉ hiện cho tay)</option>
+            <option value="on">Luôn bật khi vẽ</option>
+            <option value="off">Luôn tắt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>🧪 Ô kiểm tra cảm biến bút trực tiếp (Live Test Box)</label>
+        <canvas id="spenTestPad" width="460" height="110"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-top:4px;gap:6px;flex-wrap:wrap;">
+          <span>Loại: <strong id="testPtrType">—</strong></span>
+          <span>Lực nhấn: <strong id="testPressure">0%</strong></span>
+          <span>Nút bút: <strong id="testBarrel">Không</strong></span>
+          <span>Coalesced: <strong id="testCoalesced">0</strong></span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="testPressureBar"></div></div>
+      </div>
+      <small style="color:#94a3b8;font-size:11px;">
+        Lưu ý: Nút Bluetooth Air Actions của Note 10+ không truyền vào trình duyệt web; nút thân bút hoạt động khi đầu bút ở gần hoặc chạm màn hình trên Chrome / Samsung Internet.
+      </small>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnClearTestPad">Xóa ô test</button>
+      <button type="button" class="btn-primary" data-close="modalSpen">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete / Reset Modal -->
+<div id="modalDelete" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalDeleteTitle">
+  <div class="modal-card" style="max-width:380px;">
+    <div class="modal-head">
+      <h3 id="modalDeleteTitle">🗑️ Xóa &amp; Vẽ lại</h3>
+      <button class="modal-close" data-close="modalDelete" type="button">✕</button>
+    </div>
+    <div class="modal-body" style="gap:8px;">
+      <button id="btnDelSelected" type="button" style="justify-content:flex-start;padding:10px;">🗑️ Xóa vùng / đối tượng đang chọn</button>
+      <button id="btnDelActiveLayerItems" type="button" style="justify-content:flex-start;padding:10px;">🧹 Xóa tất cả hình trong lớp màu hiện tại</button>
+      <button id="btnDelAllInk" type="button" style="justify-content:flex-start;padding:10px;">✍️ Xóa tất cả nét viết tay</button>
+      <button id="btnResetAll" class="btn-danger" type="button" style="justify-content:flex-start;padding:10px;">⚠️ Xóa toàn bộ để vẽ lại từ đầu (giữ PDF)</button>
+    </div>
+    <div class="modal-foot">
+      <button type="button" data-close="modalDelete">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scale Calibration Modal -->
+<div id="modalScale" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalScaleTitle">
+  <div class="modal-card" style="max-width:460px;">
+    <div class="modal-head">
+      <h3 id="modalScaleTitle">📏 Hiệu chuẩn tỉ lệ mm</h3>
+      <button class="modal-close" data-close="modalScale" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="autoCalReport" style="background:#111827;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:12px;">
+        Chưa nạp PDF để kiểm tra trục tự động. Mặc định: <strong>1pt = 94.6334 mm</strong> (chuẩn bản vẽ Horizon A0).
+      </div>
+      <div class="form-row">
+        <label>Chỉnh tay hệ số (mm / đơn vị PDF 1.0x)</label>
+        <input type="number" id="manualMmInput" step="0.01" min="0.01" value="94.6334">
+      </div>
+      <div class="form-row">
+        <label>Hoặc hiệu chuẩn 2 điểm trên bản vẽ với nhịp chuẩn Horizon</label>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;" id="scalePresets">
+          <button type="button" data-mm="98105">98,105 (X1-1..22)</button>
+          <button type="button" data-mm="73800">73,800 (Y1..Y14)</button>
+          <button type="button" data-mm="71430">71,430 (Y1-1..17)</button>
+          <button type="button" data-mm="9800">9,800</button>
+          <button type="button" data-mm="6860">6,860</button>
+          <button type="button" data-mm="3200">3,200</button>
+        </div>
+        <button id="btnStartCal2Pt" class="btn-primary" type="button" style="margin-top:6px;">🎯 Bắt đầu chấm 2 điểm trên PDF</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnAutoCalAgain" type="button">✨ Tự dò từ PDF</button>
+      <button id="btnApplyScale" class="btn-success" type="button">Áp dụng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drag & Drop Overlay -->
+<div id="dropOverlay">Thả file PDF bản vẽ vào đây</div>
+
+<!-- Toast Notification -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js?v=2.0.2"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 2,
+  "pdfName": "20112026.Đào đất - Horizon.pdf",
+  "worldW": 3370,
+  "worldH": 2384,
+  "h2Bbox": {
+    "x": 400,
+    "y": 1210,
+    "w": 1280,
+    "h": 990
+  },
+  "mmPerWorldPx": 94.6334,
+  "scaleSource": "Tự động PDF (3 cặp trục)",
+  "blendMode": "multiply",
+  "darkCad": false,
+  "labelMode": "off",
+  "showLegend": false,
+  "autoFill": true,
+  "activeLayerId": "purple",
+  "activePattern": "hatch45",
+  "nextRegionSeq": 3,
+  "layers": [
+    {
+      "id": "purple",
+      "name": "Tím",
+      "color": "#9333ea",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "solid",
+      "note": {
+        "itemName": "Tháo vách ngoài",
+        "team": "A. Tuệ",
+        "elevation": "+4.4m -> -0.6m",
+        "status": "Đang làm",
+        "progress": 50,
+        "detail": "Khu vực kiểm thử H2"
+      }
+    },
+    {
+      "id": "yellow",
+      "name": "Vàng",
+      "color": "#eab308",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "hatch45",
+      "note": {
+        "itemName": "Bể & sàn H2",
+        "team": "A. Tuyến",
+        "elevation": "-3.50m",
+        "status": "Chờ nghiệm thu",
+        "progress": 80,
+        "detail": "Đã cắt ty"
+      }
+    },
+    {
+      "id": "green",
+      "name": "Xanh lá",
+      "color": "#16a34a",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "solid",
+      "note": {
+        "itemName": "Đài cọc phía Nam",
+        "team": "A. Tuyến",
+        "elevation": "-2.60m",
+        "status": "Chưa làm",
+        "progress": 0,
+        "detail": ""
+      }
+    },
+    {
+      "id": "orange",
+      "name": "Cam",
+      "color": "#ea580c",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "cross",
+      "note": {
+        "itemName": "Hố pít & giằng GM",
+        "team": "Tổ ông Anh",
+        "elevation": "-3.60m",
+        "status": "Đang làm",
+        "progress": 30,
+        "detail": ""
+      }
+    },
+    {
+      "id": "blue",
+      "name": "Xanh dương",
+      "color": "#2563eb",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "solid",
+      "note": {
+        "itemName": "",
+        "team": "",
+        "elevation": "",
+        "status": "Chưa làm",
+        "progress": 0,
+        "detail": ""
+      }
+    },
+    {
+      "id": "red",
+      "name": "Đỏ",
+      "color": "#dc2626",
+      "visible": true,
+      "opacity": 0.42,
+      "pattern": "solid",
+      "note": {
+        "itemName": "",
+        "team": "",
+        "elevation": "",
+        "status": "Chưa làm",
+        "progress": 0,
+        "detail": ""
+      }
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg_sample_1",
+      "name": "Vùng 1",
+      "layerId": "purple",
+      "pattern": "solid",
+      "points": [
+        {
+          "x": 453,
+          "y": 1280
+        },
+        {
+          "x": 650,
+          "y": 1280
+        },
+        {
+          "x": 650,
+          "y": 1460
+        },
+        {
+          "x": 453,
+          "y": 1460
+        }
+      ]
+    },
+    {
+      "id": "reg_sample_2",
+      "name": "Vùng 2",
+      "layerId": "orange",
+      "pattern": "cross",
+      "points": [
+        {
+          "x": 1180,
+          "y": 1680
+        },
+        {
+          "x": 1480,
+          "y": 1680
+        },
+        {
+          "x": 1480,
+          "y": 2020
+        },
+        {
+          "x": 1180,
+          "y": 2020
+        }
+      ]
+    }
+  ],
+  "inks": [],
+  "pins": [
+    {
+      "id": "pin_sample_1",
+      "layerId": "purple",
+      "x": 550,
+      "y": 1350,
+      "text": "Kiểm tra tim vách"
+    }
+  ],
+  "view": {
+    "zoom": 0.35,
+    "panX": -100,
+    "panY": -380
+  },
+  "spen": {
+    "preset": "auto",
+    "onlyPenDraw": false,
+    "airView": true,
+    "pressureSmooth": true,
+    "barrelAction": "ortho90",
+    "aimMode": "auto"
+  }
+}
